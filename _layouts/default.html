@@ -46,5 +46,97 @@
     </script>
     <script src="{{ '/assets/js/common.js' | relative_url }}"></script>
     <script src="{{ '/assets/js/bubble_visual_hash.js' | relative_url }}"></script>
+
+    <!-- Lightbox Overlay (for opening large photo) -->
+    <div id="lightboxOverlay">
+        <span class="lightbox-close">&times;</span>
+        <span class="lightbox-prev">&#10094;</span>
+        <span class="lightbox-next">&#10095;</span>
+
+        <img id="lightboxImage" src="" alt="Expanded photo">
+
+        <!-- Caption (hidden until hover/mouse move) -->
+        <div id="lightboxCaption">
+            <div class="cap-title"></div>
+            <div class="cap-text"></div>
+        </div>
+    </div>
+
+    <!-- Your Lightbox Script -->
+    <script>
+    document.addEventListener("DOMContentLoaded", () => {
+    const overlay = document.getElementById("lightboxOverlay");
+    const overlayImg = document.getElementById("lightboxImage");
+    const closeBtn = document.querySelector(".lightbox-close");
+    const prevBtn = document.querySelector(".lightbox-prev");
+    const nextBtn = document.querySelector(".lightbox-next");
+    const capEl = document.getElementById("lightboxCaption");
+    const capTitle = capEl.querySelector(".cap-title");
+    const capText  = capEl.querySelector(".cap-text");
+
+    // Collect all photo links and remember their parent .photo-card
+    const photoLinks = Array.from(document.querySelectorAll(".photo-card a"));
+    const cards = photoLinks.map(a => a.closest(".photo-card"));
+
+    let currentIndex = -1;
+    let captionTimer = null;
+
+    function setCaptionFromCard(card){
+        // Prefer explicit hover overlay fields if present
+        const titleEl = card.querySelector(".hover-title");
+        const textEl  = card.querySelector(".hover-text");
+        capTitle.textContent = titleEl ? titleEl.textContent : "";
+        capText.textContent  = textEl  ? textEl.textContent  : "";
+    }
+
+    function showImage(index){
+        if (index < 0 || index >= photoLinks.length) return;
+        currentIndex = index;
+        overlayImg.src = photoLinks[currentIndex].getAttribute("href");
+        setCaptionFromCard(cards[currentIndex]);
+        overlay.style.display = "flex";
+
+        // Auto-show caption briefly on open
+        overlay.classList.add("show-caption");
+        if (captionTimer) clearTimeout(captionTimer);
+        captionTimer = setTimeout(() => overlay.classList.remove("show-caption"), 1200);
+    }
+
+    // Click thumbnails
+    photoLinks.forEach((link, i) => {
+        link.addEventListener("click", (e) => {
+        e.preventDefault();
+        showImage(i);
+        });
+    });
+
+    // Close actions
+    function closeOverlay(){
+        overlay.style.display = "none";
+        overlayImg.src = "";
+        capTitle.textContent = "";
+        capText.textContent  = "";
+        currentIndex = -1;
+        overlay.classList.remove("show-caption");
+        if (captionTimer) clearTimeout(captionTimer);
+    }
+    closeBtn.addEventListener("click", closeOverlay);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) closeOverlay(); });
+
+    // Prev/Next
+    prevBtn.addEventListener("click", () => { if (currentIndex > 0) showImage(currentIndex - 1); });
+    nextBtn.addEventListener("click", () => { if (currentIndex < photoLinks.length - 1) showImage(currentIndex + 1); });
+
+    // Keyboard
+    document.addEventListener("keydown", (e) => {
+        if (overlay.style.display !== "flex") return;
+        if (e.key === "Escape") return closeOverlay();
+        if (e.key === "ArrowLeft"  && currentIndex > 0) return showImage(currentIndex - 1);
+        if (e.key === "ArrowRight" && currentIndex < photoLinks.length - 1) return showImage(currentIndex + 1);
+    });
+    });
+    </script>
+
+
 </body>
 </html>
